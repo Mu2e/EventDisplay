@@ -478,6 +478,11 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
 
   void Mu2eEventDisplay::run_application()
   {
+      // XThreadTimers are added from the art thread; adding a timer does not
+      // wake a select() that is already blocked with no timeout, so setup_eve
+      // could hang forever in beginJob. Keep the event loop ticking.
+      TTimer heartbeat(100);
+      heartbeat.TurnOn();
       gSystem->ProcessEvents();
       application_.Run(true);
   }
