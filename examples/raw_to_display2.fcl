@@ -9,6 +9,12 @@ services.SeedService                              : @local::automaticSeeds
 services.SeedService.baseSeed                     : 8
 services.ProditionsService.trackerPanelMap.useDb  : true
 
+### StrawResponse tunings (from PassN/Tracker/TrkReco_epilog.fcl) ###
+services.ProditionsService.strawResponse.truncateLongitudinal : true
+services.ProditionsService.strawResponse.wireLengthBuffer     : 0.0
+services.ProditionsService.strawResponse.strawLengthFactor    : 1.0
+services.ProditionsService.strawResponse.errorFactor          : 2.0
+
 physics: {
     producers: @local::rawdisplay.producers
     filters: @local::rawdisplay.filters
