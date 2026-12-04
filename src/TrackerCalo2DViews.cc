@@ -214,6 +214,14 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
         canvas->Clear();
         canvas->Divide(6, 3, 0.005, 0.005);
 
+        canvas->cd(0);
+        TLatex* evLabel = new TLatex(0.5, 0.995, Form("%d:%d:%d", eventID.run(), eventID.subRun(), eventID.event()));
+        evLabel->SetNDC(true);
+        evLabel->SetTextAlign(23);
+        evLabel->SetTextSize(0.025);
+        evLabel->SetTextColor(kBlack);
+        evLabel->Draw();
+
         int start = ci * kPanelsPerCanvas;
         int end   = std::min(start + kPanelsPerCanvas, nPanels);
 
@@ -485,7 +493,7 @@ void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::Kal
     }
 }
 
-void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* clustercol, const mu2e::KalSeedPtrCollection* seedcol) {
+void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* clustercol, const mu2e::KalSeedPtrCollection* seedcol, int run, int subRun, int event) {
     ++fEventCount;
     if(!fCaloDisk0CanvasHolder)
       createCaloView();
@@ -564,6 +572,13 @@ void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* cluste
         }
 
         energyHist->Draw("COLZ");
+
+        TLatex* evLabel = new TLatex(0.5, 0.91, Form("%d:%d:%d", run, subRun, event));
+        evLabel->SetNDC(true);
+        evLabel->SetTextAlign(22);
+        evLabel->SetTextSize(0.035);
+        evLabel->SetTextColor(kBlack);
+        evLabel->Draw();
 
         // Always draw the full crystal geometry grid
         for (size_t icr = 0; icr < disk.nCrystals(); ++icr) {
