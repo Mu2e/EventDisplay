@@ -151,7 +151,6 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
                 }
             }
         }
-    }
 
     std::sort(panelsWithHits.begin(), panelsWithHits.end());
 
