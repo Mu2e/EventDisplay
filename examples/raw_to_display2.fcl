@@ -4,6 +4,7 @@ process_name : RecoDisplay
 source : { module_type : RootInput }
 services : @local::Services.Reco
 services.GeometryService.inputFile  : "Offline/Mu2eG4/geom/geom_common_extracted_v06.txt"
+physics.analyzers.Mu2eEventDisplay.gdmlname : "Offline/gen/gdml/mu2e_extracted.gdml"
 services.RandomNumberGenerator                    : { defaultEngineKind: "MixMaxRng" }
 services.SeedService                              : @local::automaticSeeds
 services.SeedService.baseSeed                     : 8
@@ -28,6 +29,9 @@ physics: {
 #include "EventDisplay/fcl/epilog_for_online_display.fcl"
 
 ### Re-enable tracker display (epilog disables it for CRV/Calo-only mode) ###
-physics.analyzers.Mu2eEventDisplay.filler.addKKLine   : true
-physics.analyzers.Mu2eEventDisplay.addKalInter        : true
-physics.analyzers.Mu2eEventDisplay.addTrkStrawHits    : true
+physics.analyzers.Mu2eEventDisplay.filler.addKKLine      : true
+physics.analyzers.Mu2eEventDisplay.addKalInter           : true
+physics.analyzers.Mu2eEventDisplay.addTrkStrawHits       : true
+
+### 2D tracker views (XY is on by default via show2D:true; this adds panel-per-panel Y vs Z) ###
+physics.analyzers.Mu2eEventDisplay.filler.addTrackerHist : true
