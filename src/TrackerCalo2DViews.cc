@@ -123,14 +123,25 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
 }
 
   void TrackerCalo2DViews::drawTrackerStation(const mu2e::KalSeedPtrCollection* seedcol, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& ptr : *seedcol) seeds.push_back(ptr.get());
+    drawTrackerStationImpl(seeds, eventID, useAlignedTracker, shifttracker);
+  }
+
+  void TrackerCalo2DViews::drawTrackerStation(const mu2e::KalSeedCollection* seedcol, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& seed : *seedcol) seeds.push_back(&seed);
+    drawTrackerStationImpl(seeds, eventID, useAlignedTracker, shifttracker);
+  }
+
+  void TrackerCalo2DViews::drawTrackerStationImpl(const std::vector<const mu2e::KalSeed*>& seeds, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
     // Collect hit data and identify which (plane, panel) pairs have hits.
     std::map<mu2e::StrawId, const mu2e::TrkStrawHitSeed*> hitDataMap;
     std::set<std::pair<int,int>> seenPanels;
     std::vector<std::pair<int,int>> panelsWithHits; // (planeId, panelId)
 
-    if (seedcol != nullptr) {
-        for (auto const& kseedptr : *seedcol) {
-            for (auto const& hit : kseedptr->hits()) {
+    for (const mu2e::KalSeed* kseed : seeds) {
+        for (auto const& hit : kseed->hits()) {
                 mu2e::StrawId sid = hit.strawId();
                 hitDataMap[sid] = &hit;
                 if (hit.wireHitState().active()) {
@@ -298,9 +309,8 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
     }
 
     // Draw trajectories, grouped by plane so dsToPanel transforms are correct.
-    if (seedcol != nullptr) {
-        for (auto const& kseedptr : *seedcol) {
-            const mu2e::KalSeed& kseed = *kseedptr;
+    for (const mu2e::KalSeed* kseed_ptr : seeds) {
+            const mu2e::KalSeed& kseed = *kseed_ptr;
             for (auto& [planeId, panelSet] : activePanelsPerPlane) {
                 const mu2e::Plane& plane = tracker->getPlane(planeId);
                 std::map<int, TPad*> thisPlanesPads;
@@ -318,7 +328,6 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
                     if (traj) drawTrajectory2D(*traj, plane, thisPlanesPads, panelSet, shifttracker);
                 }
             }
-        }
     }
 
     // Serialize each canvas to its Eve holder.
@@ -337,6 +346,18 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
 }
 
 void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* seedcol, int run, int subRun, int event) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& ptr : *seedcol) seeds.push_back(ptr.get());
+    drawTrackerXYViewImpl(seeds, run, subRun, event);
+}
+
+void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedCollection* seedcol, int run, int subRun, int event) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& seed : *seedcol) seeds.push_back(&seed);
+    drawTrackerXYViewImpl(seeds, run, subRun, event);
+}
+
+void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::KalSeed*>& seeds, int run, int subRun, int event) {
 
     mu2e::GeomHandle<mu2e::Tracker> tracker;
 
@@ -380,7 +401,7 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     evLabel->SetTextColor(kBlack);
     evLabel->Draw();
 
-    if (seedcol == nullptr) {
+    if (seeds.empty()) {
         fXYCanvas->Modified();
         fXYCanvas->Update();
         return;
@@ -388,8 +409,8 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
 
     // Collect unique hit straws across all seeds (last seed wins for duplicate straws)
     std::map<mu2e::StrawId, const mu2e::TrkStrawHitSeed*> hitMap;
-    for (auto const& kseedptr : *seedcol) {
-        for (auto const& hit : kseedptr->hits()) {
+    for (const mu2e::KalSeed* kseed : seeds) {
+        for (auto const& hit : kseed->hits()) {
             hitMap[hit.strawId()] = &hit;
         }
     }
@@ -437,8 +458,8 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     }
 
     // Draw track trajectory in XY for each seed
-    for (auto const& kseedptr : *seedcol) {
-        const mu2e::KalSeed& kseed = *kseedptr;
+    for (const mu2e::KalSeed* kseed_ptr : seeds) {
+        const mu2e::KalSeed& kseed = *kseed_ptr;
         if (kseed.loopHelixFit()) {
             auto traj = kseed.loopHelixFitTrajectory();
             if (!traj) continue;

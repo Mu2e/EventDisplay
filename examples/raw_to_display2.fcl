@@ -33,5 +33,5 @@ physics.analyzers.Mu2eEventDisplay.filler.addKKLine      : true
 physics.analyzers.Mu2eEventDisplay.addKalInter           : true
 physics.analyzers.Mu2eEventDisplay.addTrkStrawHits       : true
 
-### 2D tracker views (XY is on by default via show2D:true; this adds panel-per-panel Y vs Z) ###
+### 2D tracker views (XY and panel-per-panel Y vs Z) ###
 physics.analyzers.Mu2eEventDisplay.filler.addTrackerHist : true

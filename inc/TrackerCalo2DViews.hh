@@ -26,10 +26,14 @@ public:
     void createStationView();
     void createCaloView();
     void drawTrackerStation(const mu2e::KalSeedPtrCollection* seedcol, const art::EventID& eventID, bool useAlignedTracker = false, bool shifttracker = false);
+    void drawTrackerStation(const mu2e::KalSeedCollection*    seedcol, const art::EventID& eventID, bool useAlignedTracker = false, bool shifttracker = false);
     void drawTrackerXYView(const mu2e::KalSeedPtrCollection* seedcol, int run = 0, int subRun = 0, int event = 0);
+    void drawTrackerXYView(const mu2e::KalSeedCollection*    seedcol, int run = 0, int subRun = 0, int event = 0);
     void drawCalorimeterDisk(const CaloClusterCollection* clustercol = nullptr, const mu2e::KalSeedPtrCollection* seedcol = nullptr);
 
 private:
+    void drawTrackerStationImpl(const std::vector<const mu2e::KalSeed*>& seeds, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker);
+    void drawTrackerXYViewImpl(const std::vector<const mu2e::KalSeed*>& seeds, int run, int subRun, int event);
     REX::REvePointSet* fXYCanvasHolder{nullptr};
     REX::REvePointSet* fCaloDisk0CanvasHolder{nullptr};
     REX::REvePointSet* fCaloDisk1CanvasHolder{nullptr};
