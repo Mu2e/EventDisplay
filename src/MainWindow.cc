@@ -717,30 +717,28 @@ void MainWindow::showEvents(REX::REveManager *eveMng, REX::REveScene* &eventScen
   if(drawOpts.addTracks and track_list.size() !=0) {
     pass_data->FillKinKalTrajectory(eveMng, eventScene, data.track_tuple, KKOpts.addKalInter,  KKOpts.addTrkStrawHits, KKOpts.addTrkCaloHits, t1, t2, drawOpts.shiftTracker);
     //redrawCanvas(seedcol);
-     if(drawOpts.addTrackerHist and track_list.size() !=0) {
-      if (!fTrackerCalo2DViews) {
-        fTrackerCalo2DViews = new TrackerCalo2DViews();
-        fTrackerCalo2DViews->createHistogramView();
-        fTrackerCalo2DViews->createStationView();
-      }
-      auto const& track_list = std::get<1>(data.track_tuple);
-      const mu2e::KalSeedPtrCollection* seedcol = track_list[0];
-      fTrackerCalo2DViews->drawTrackerStation(seedcol, art::EventID(run, subRun, event), drawOpts.useAlignedTracker, drawOpts.shiftTracker);
-      fTrackerCalo2DViews->drawTrackerXYView(seedcol, run, subRun, event);
-     }
   }
   std::vector<const KalSeedCollection*> kkline_list = std::get<1>(data.kkline_tuple);
   if(drawOpts.addKKLineTracks and kkline_list.size() != 0) {
     pass_data->FillKinKalTrajectoryFromCol(eveMng, eventScene, data.kkline_tuple, KKOpts.addKalInter, KKOpts.addTrkStrawHits, KKOpts.addTrkCaloHits, t1, t2, drawOpts.shiftTracker);
-    if(drawOpts.addTrackerHist) {
-      if (!fTrackerCalo2DViews) {
-        fTrackerCalo2DViews = new TrackerCalo2DViews();
-        fTrackerCalo2DViews->createHistogramView();
-        fTrackerCalo2DViews->createStationView();
-      }
+  }
+  if (drawOpts.addTrackerHist) {
+    if (!fTrackerCalo2DViews) {
+      fTrackerCalo2DViews = new TrackerCalo2DViews();
+      fTrackerCalo2DViews->createHistogramView();
+      fTrackerCalo2DViews->createStationView();
+    }
+    if (track_list.size() != 0) {
+      const mu2e::KalSeedPtrCollection* seedcol = track_list[0];
+      fTrackerCalo2DViews->drawTrackerStation(seedcol, art::EventID(run, subRun, event), drawOpts.useAlignedTracker, drawOpts.shiftTracker);
+      fTrackerCalo2DViews->drawTrackerXYView(seedcol, run, subRun, event);
+    } else if (kkline_list.size() != 0) {
       const mu2e::KalSeedCollection* seedcol = kkline_list[0];
       fTrackerCalo2DViews->drawTrackerStation(seedcol, art::EventID(run, subRun, event), drawOpts.useAlignedTracker, drawOpts.shiftTracker);
       fTrackerCalo2DViews->drawTrackerXYView(seedcol, run, subRun, event);
+    } else {
+      fTrackerCalo2DViews->drawTrackerStation((const mu2e::KalSeedPtrCollection*)nullptr, art::EventID(run, subRun, event), drawOpts.useAlignedTracker, drawOpts.shiftTracker);
+      fTrackerCalo2DViews->drawTrackerXYView((const mu2e::KalSeedPtrCollection*)nullptr, run, subRun, event);
     }
   }
    if(drawOpts.addCrvTrack) {

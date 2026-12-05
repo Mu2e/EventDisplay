@@ -154,7 +154,30 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
 
     std::sort(panelsWithHits.begin(), panelsWithHits.end());
 
-    if (panelsWithHits.empty()) return;
+    if (panelsWithHits.empty()) {
+        for (int ci = 0; ci < (int)fStationCanvases.size(); ++ci) {
+            TCanvas* canvas = fStationCanvases[ci];
+            canvas->SetName(Form("TrackerStation%d_%d_%d_%d", ci, eventID.run(), eventID.subRun(), eventID.event()));
+            canvas->cd();
+            canvas->Clear();
+            TLatex* noHits = new TLatex(0.5, 0.5, Form("No tracker hits  %d:%d:%d", eventID.run(), eventID.subRun(), eventID.event()));
+            noHits->SetNDC(true);
+            noHits->SetTextAlign(22);
+            noHits->SetTextSize(0.05);
+            noHits->SetTextColor(kGray + 1);
+            noHits->Draw();
+            canvas->Modified();
+            canvas->Update();
+            REX::REvePointSet* holder = fStationCanvasHolders[ci];
+            if (holder) {
+                TString json = TBufferJSON::ToJSON(canvas);
+                holder->SetTitle(TBase64::Encode(json).Data());
+                holder->SetMainColor(kWhite);
+                holder->StampObjProps();
+            }
+        }
+        return;
+    }
 
     ProditionsHandle<TrackerStatus> trackerStatus_h_;
     TrackerStatus const& trackerStatus = *trackerStatus_h_.getPtr(eventID);
