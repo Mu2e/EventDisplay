@@ -1,4 +1,6 @@
 # prolog_for_online_display
+# NOTE: this prolog is for SpillType 0 (extracted, no-beam) display only.
+# EWMProducer is configured with SpillType: 0 and RecoFromMCTruth: false.
 
 #include "Offline/fcl/standardServices.fcl"
 #include "EventDisplay/fcl/prolog.fcl"
@@ -6,6 +8,12 @@
 #include "Offline/CaloReco/fcl/prolog.fcl"
 #include "Offline/CaloCluster/fcl/prolog.fcl"
 #include "Offline/DAQ/fcl/prolog.fcl"
+#include "Offline/CommonMC/fcl/prolog.fcl"
+#include "Offline/TrkHitReco/fcl/prolog.fcl"
+#include "Offline/TrkReco/fcl/prolog.fcl"
+#include "Offline/TrkPatRec/fcl/prolog.fcl"
+#include "Offline/CosmicReco/fcl/prolog.fcl"
+#include "Offline/Mu2eKinKal/fcl/prolog.fcl"
 
 BEGIN_PROLOG
 
@@ -22,6 +30,26 @@ rawdisplay.producers :
   }
   CrvRecoPulses               : @local::CrvRecoPulses
   CrvCoincidenceClusterFinder : @local::CrvCoincidenceClusterFinder
+
+  ### Tracker reco producers ###
+  makeSD : {
+    module_type        : StrawDigisFromArtdaqFragments
+    saveWaveforms      : true   # required so makeSH can retrieve StrawDigiADCWaveform
+    diagLevel          : 0
+    missingDTCHeaders  : false
+    debugBits          : []
+    debugMode          : 0
+    addressing         : "byMnid"
+    onMissingRow       : "skip"
+  }
+  EWMProducer       : { @table::CommonMC.DigiProducers.EWMProducer
+                        SpillType        : 0
+                        RecoFromMCTruth  : false }
+  makeSH            : @local::TrkHitReco.producers.makeSH
+  SimpleTimeCluster : @local::CosmicReco.producers.SimpleTimeCluster
+  CosmicShowerFilter : @local::CosmicReco.producers.CosmicShowerFilter
+  LineFinder        : @local::CosmicReco.producers.LineFinder
+  KKLine            : @local::Mu2eKinKal.producers.KKLine
 }
 
 ### EventDisplay analyzers and filters ###
@@ -34,21 +62,91 @@ rawdisplay.filters :
   @table::REveDis.filters
 }
 
-### Reco paths (CRV and Calo only, no tracker) ###
+### Reco paths ###
 
 rawdisplay.paths : {
 
 CRVRecoPath  : [ CrvDigi, CrvRecoPulses, CrvCoincidenceClusterFinder ]
 CaloRecoPath : [ CaloDigis, CaloRecoDigiMaker, CaloHitMaker, CaloProtoClusterMaker, CaloClusterMaker ]
+TrkRecoPath  : [ makeSD, EWMProducer, makeSH, SimpleTimeCluster, CosmicShowerFilter, LineFinder, KKLine ]
 REveEndPath  : [ @sequence::REveDis.seqBase]
 }
 
 
-rawdisplay.trigger_paths : [ CRVRecoPath, CaloRecoPath ]
+rawdisplay.trigger_paths : [ CRVRecoPath, CaloRecoPath, TrkRecoPath ]
 rawdisplay.end_paths     : [ REveEndPath ]
 
 ### Calo config ###
 rawdisplay.producers.CaloRecoDigiMaker.caloDigiCollection : CaloDigis
 rawdisplay.producers.CaloRecoDigiMaker.UseProtonBunchTime : false
+
+### Tracker config (tunings from PassN/Tracker/TrkReco_epilog.fcl) ###
+rawdisplay.producers.makeSH.MinimumEnergy                            : 0.0006
+rawdisplay.producers.SimpleTimeCluster.minNStrawHits                 : 8
+rawdisplay.producers.SimpleTimeCluster.HitNonNoiseSelectionBits      : ["EnergySelection"]
+
+### CosmicShowerFilter config (from TrkReco_epilog.fcl) ###
+rawdisplay.producers.CosmicShowerFilter.ComboHitCollection           : "makeSH"
+rawdisplay.producers.CosmicShowerFilter.maxTotalSameGap              : 6
+rawdisplay.producers.CosmicShowerFilter.maxCrossingGap               : 8
+rawdisplay.producers.CosmicShowerFilter.maxSameGap                   : 3
+rawdisplay.producers.CosmicShowerFilter.maxNPanel                    : 36
+rawdisplay.producers.CosmicShowerFilter.cutSingleLayer               : true
+
+### LineFinder config ###
+rawdisplay.producers.LineFinder.TimeClusterCollection                : "CosmicShowerFilter"
+rawdisplay.producers.LineFinder.minPeak                              : 8
+rawdisplay.producers.LineFinder.NSteps                               : 5
+rawdisplay.producers.LineFinder.StepSize                             : 0.25
+
+### KKLine config (from TrkReco_epilog.fcl) ###
+rawdisplay.producers.KKLine.ModuleSettings.ParameterConstraints      : [0.0,0.2,0.0,0.0,0.0,1e-4]
+rawdisplay.producers.KKLine.ModuleSettings.SampleTimeBuffer          : 10
+rawdisplay.producers.KKLine.KKFitSettings.UseCaloCluster             : false
+rawdisplay.producers.KKLine.KKFitSettings.SkipStrawCheck             : true
+rawdisplay.producers.KKLine.KKFitSettings.AddStrawMinDz              : 1e-3
+rawdisplay.producers.KKLine.KKFitSettings.StrawNBuffer               : 3
+rawdisplay.producers.KKLine.KKFitSettings.MaxStrawUposBuffer         : 200
+rawdisplay.producers.KKLine.KKFitSettings.SaveHitCalibInfo           : true
+rawdisplay.producers.KKLine.KKFitSettings.CaloPositionResolution     : 100.
+rawdisplay.producers.KKLine.KKFitSettings.CaloTimeResolution         : 25.
+rawdisplay.producers.KKLine.KKFitSettings.MaxCaloClusterDOCA         : 250
+rawdisplay.producers.KKLine.KKFitSettings.MaxCaloClusterDt           : 250
+rawdisplay.producers.KKLine.ExtensionSettings.BFieldCorrection        : false
+rawdisplay.producers.KKLine.ExtensionSettings.MetaIterationSettings  : [
+      [ 2.0, "CADSHU" ],
+      [ 1.0, "CADSHU" ],
+      [ 0.3, "CADSHU" ],
+      [ 0.0, "CADSHU" ],
+      [ 3.0, "CADSHU" ],
+      [ 2.0, "CADSHU" ],
+      [ 2.0, "CADSHU" ],
+      [ 2.0, "CADSHU" ],
+      [ 2.0, "CADSHU" ],
+      [ 1.0, "CADSHU" ],
+      [ 0.0, "CADSHU" ]
+    ]
+rawdisplay.producers.KKLine.ExtensionSettings.CADSHUSettings         : [
+      [ 10.0, 20.0, 5.0, 5.0, "TOT:LongVal", "Null:Inactive", "", 1 ],
+      [ 10.0, 20.0, 5.0, 4.0, "TOT:LongVal", "Null:Inactive", "", 1 ],
+      [ 8.0,  16.0, 5.0, 3.0, "TOT:NullDriftVar:LongVal", "Null:Inactive", "", 1 ],
+      [ 8.0,  16.0, 5.0, 3.0, "TOT:NullDriftVar:LongVal", "Null:Inactive", "", 1 ],
+      [ 6.0,  10.0, 2.25, 3.0, "TOT:NullDriftVar:LongVal", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 2.0, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 1.5, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 1.0, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 0.75, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 0.5, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ],
+      [ 5.0,  10.0, 0.5, 3.0, "TOT:NullDriftVar:LongVal:DriftDt", "Null:Inactive:Drift", "", 1 ]
+    ]
+rawdisplay.producers.KKLine.ExtensionSettings.BkgANNSHUSettings      : []
+rawdisplay.producers.KKLine.ExtensionSettings.DriftANNSHUSettings     : []
+rawdisplay.producers.KKLine.ExtensionSettings.Chi2SHUSettings         : []
+rawdisplay.producers.KKLine.ExtensionSettings.StrawXingUpdaterSettings : [
+      [2.5, 10.0, true, 0 ],
+      [2.5, 5.0, true, 0 ],
+      [2.5, 2.0, true, 0 ],
+      [2.5, 1.0, false, 0 ]
+    ]
 
 END_PROLOG

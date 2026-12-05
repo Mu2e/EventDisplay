@@ -3,7 +3,18 @@
 process_name : RecoDisplay
 source : { module_type : RootInput }
 services : @local::Services.Reco
-services.GeometryService.inputFile : "Offline/Mu2eG4/geom/geom_common_extracted_v06.txt"
+services.GeometryService.inputFile  : "Offline/Mu2eG4/geom/geom_common_extracted_v06.txt"
+physics.analyzers.Mu2eEventDisplay.gdmlname : "Offline/gen/gdml/mu2e_extracted.gdml"
+services.RandomNumberGenerator                    : { defaultEngineKind: "MixMaxRng" }
+services.SeedService                              : @local::automaticSeeds
+services.SeedService.baseSeed                     : 8
+services.ProditionsService.trackerPanelMap.useDb  : true
+
+### StrawResponse tunings (from PassN/Tracker/TrkReco_epilog.fcl) ###
+services.ProditionsService.strawResponse.truncateLongitudinal : true
+services.ProditionsService.strawResponse.wireLengthBuffer     : 0.0
+services.ProditionsService.strawResponse.strawLengthFactor    : 1.0
+services.ProditionsService.strawResponse.errorFactor          : 2.0
 
 physics: {
     producers: @local::rawdisplay.producers
