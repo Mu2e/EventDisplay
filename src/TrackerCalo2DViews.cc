@@ -123,14 +123,25 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
 }
 
   void TrackerCalo2DViews::drawTrackerStation(const mu2e::KalSeedPtrCollection* seedcol, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& ptr : *seedcol) seeds.push_back(ptr.get());
+    drawTrackerStationImpl(seeds, eventID, useAlignedTracker, shifttracker);
+  }
+
+  void TrackerCalo2DViews::drawTrackerStation(const mu2e::KalSeedCollection* seedcol, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& seed : *seedcol) seeds.push_back(&seed);
+    drawTrackerStationImpl(seeds, eventID, useAlignedTracker, shifttracker);
+  }
+
+  void TrackerCalo2DViews::drawTrackerStationImpl(const std::vector<const mu2e::KalSeed*>& seeds, const art::EventID& eventID, bool useAlignedTracker, bool shifttracker) {
     // Collect hit data and identify which (plane, panel) pairs have hits.
     std::map<mu2e::StrawId, const mu2e::TrkStrawHitSeed*> hitDataMap;
     std::set<std::pair<int,int>> seenPanels;
     std::vector<std::pair<int,int>> panelsWithHits; // (planeId, panelId)
 
-    if (seedcol != nullptr) {
-        for (auto const& kseedptr : *seedcol) {
-            for (auto const& hit : kseedptr->hits()) {
+    for (const mu2e::KalSeed* kseed : seeds) {
+        for (auto const& hit : kseed->hits()) {
                 mu2e::StrawId sid = hit.strawId();
                 hitDataMap[sid] = &hit;
                 if (hit.wireHitState().active()) {
@@ -140,11 +151,33 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
                 }
             }
         }
-    }
 
     std::sort(panelsWithHits.begin(), panelsWithHits.end());
 
-    if (panelsWithHits.empty()) return;
+    if (panelsWithHits.empty()) {
+        for (int ci = 0; ci < (int)fStationCanvases.size(); ++ci) {
+            TCanvas* canvas = fStationCanvases[ci];
+            canvas->SetName(Form("TrackerStation%d_%d_%d_%d", ci, eventID.run(), eventID.subRun(), eventID.event()));
+            canvas->cd();
+            canvas->Clear();
+            TLatex* noHits = new TLatex(0.5, 0.5, Form("No tracker hits  %d:%d:%d", eventID.run(), eventID.subRun(), eventID.event()));
+            noHits->SetNDC(true);
+            noHits->SetTextAlign(22);
+            noHits->SetTextSize(0.05);
+            noHits->SetTextColor(kGray + 1);
+            noHits->Draw();
+            canvas->Modified();
+            canvas->Update();
+            REX::REvePointSet* holder = fStationCanvasHolders[ci];
+            if (holder) {
+                TString json = TBufferJSON::ToJSON(canvas);
+                holder->SetTitle(TBase64::Encode(json).Data());
+                holder->SetMainColor(kWhite);
+                holder->StampObjProps();
+            }
+        }
+        return;
+    }
 
     ProditionsHandle<TrackerStatus> trackerStatus_h_;
     TrackerStatus const& trackerStatus = *trackerStatus_h_.getPtr(eventID);
@@ -203,6 +236,14 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
         canvas->cd();
         canvas->Clear();
         canvas->Divide(6, 3, 0.005, 0.005);
+
+        canvas->cd(0);
+        TLatex* evLabel = new TLatex(0.5, 0.995, Form("%d:%d:%d", eventID.run(), eventID.subRun(), eventID.event()));
+        evLabel->SetNDC(true);
+        evLabel->SetTextAlign(23);
+        evLabel->SetTextSize(0.025);
+        evLabel->SetTextColor(kBlack);
+        evLabel->Draw();
 
         int start = ci * kPanelsPerCanvas;
         int end   = std::min(start + kPanelsPerCanvas, nPanels);
@@ -298,9 +339,8 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
     }
 
     // Draw trajectories, grouped by plane so dsToPanel transforms are correct.
-    if (seedcol != nullptr) {
-        for (auto const& kseedptr : *seedcol) {
-            const mu2e::KalSeed& kseed = *kseedptr;
+    for (const mu2e::KalSeed* kseed_ptr : seeds) {
+            const mu2e::KalSeed& kseed = *kseed_ptr;
             for (auto& [planeId, panelSet] : activePanelsPerPlane) {
                 const mu2e::Plane& plane = tracker->getPlane(planeId);
                 std::map<int, TPad*> thisPlanesPads;
@@ -318,7 +358,6 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
                     if (traj) drawTrajectory2D(*traj, plane, thisPlanesPads, panelSet, shifttracker);
                 }
             }
-        }
     }
 
     // Serialize each canvas to its Eve holder.
@@ -337,6 +376,18 @@ static void drawTrajectoryXY(const KTRAJ& trajectory)
 }
 
 void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* seedcol, int run, int subRun, int event) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& ptr : *seedcol) seeds.push_back(ptr.get());
+    drawTrackerXYViewImpl(seeds, run, subRun, event);
+}
+
+void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedCollection* seedcol, int run, int subRun, int event) {
+    std::vector<const mu2e::KalSeed*> seeds;
+    if (seedcol) for (auto const& seed : *seedcol) seeds.push_back(&seed);
+    drawTrackerXYViewImpl(seeds, run, subRun, event);
+}
+
+void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::KalSeed*>& seeds, int run, int subRun, int event) {
 
     mu2e::GeomHandle<mu2e::Tracker> tracker;
 
@@ -353,6 +404,25 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     fXYCanvas->SetName(Form("TrackerXY_%d_%d_%d", run, subRun, event));
     fXYCanvas->cd();
     fXYCanvas->Clear();
+
+    if (seeds.empty()) {
+        TLatex* noHits = new TLatex(0.5, 0.5, Form("No tracker hits  %d:%d:%d", run, subRun, event));
+        noHits->SetNDC(true);
+        noHits->SetTextAlign(22);
+        noHits->SetTextSize(0.05);
+        noHits->SetTextColor(kGray + 1);
+        noHits->Draw();
+        fXYCanvas->Modified();
+        fXYCanvas->Update();
+        if (fXYCanvasHolder) {
+            TString json = TBufferJSON::ToJSON(fXYCanvas);
+            fXYCanvasHolder->SetTitle(TBase64::Encode(json).Data());
+            fXYCanvasHolder->SetMainColor(kWhite);
+            fXYCanvasHolder->StampObjProps();
+        }
+        return;
+    }
+
     gPad->SetFixedAspectRatio();
 
     double rMax = rOuter * 1.1;
@@ -380,16 +450,10 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     evLabel->SetTextColor(kBlack);
     evLabel->Draw();
 
-    if (seedcol == nullptr) {
-        fXYCanvas->Modified();
-        fXYCanvas->Update();
-        return;
-    }
-
     // Collect unique hit straws across all seeds (last seed wins for duplicate straws)
     std::map<mu2e::StrawId, const mu2e::TrkStrawHitSeed*> hitMap;
-    for (auto const& kseedptr : *seedcol) {
-        for (auto const& hit : kseedptr->hits()) {
+    for (const mu2e::KalSeed* kseed : seeds) {
+        for (auto const& hit : kseed->hits()) {
             hitMap[hit.strawId()] = &hit;
         }
     }
@@ -437,8 +501,8 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     }
 
     // Draw track trajectory in XY for each seed
-    for (auto const& kseedptr : *seedcol) {
-        const mu2e::KalSeed& kseed = *kseedptr;
+    for (const mu2e::KalSeed* kseed_ptr : seeds) {
+        const mu2e::KalSeed& kseed = *kseed_ptr;
         if (kseed.loopHelixFit()) {
             auto traj = kseed.loopHelixFitTrajectory();
             if (!traj) continue;
@@ -465,7 +529,7 @@ void TrackerCalo2DViews::drawTrackerXYView(const mu2e::KalSeedPtrCollection* see
     }
 }
 
-void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* clustercol, const mu2e::KalSeedPtrCollection* seedcol) {
+void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* clustercol, const mu2e::KalSeedPtrCollection* seedcol, int run, int subRun, int event) {
     ++fEventCount;
     if(!fCaloDisk0CanvasHolder)
       createCaloView();
@@ -544,6 +608,13 @@ void TrackerCalo2DViews::drawCalorimeterDisk(const CaloClusterCollection* cluste
         }
 
         energyHist->Draw("COLZ");
+
+        TLatex* evLabel = new TLatex(0.5, 0.91, Form("%d:%d:%d", run, subRun, event));
+        evLabel->SetNDC(true);
+        evLabel->SetTextAlign(22);
+        evLabel->SetTextSize(0.035);
+        evLabel->SetTextColor(kBlack);
+        evLabel->Draw();
 
         // Always draw the full crystal geometry grid
         for (size_t icr = 0; icr < disk.nCrystals(); ++icr) {
