@@ -14,6 +14,7 @@ services.TFileService.fileName : "/dev/null"
 
 ### EventDisplay config ###
 physics.analyzers.Mu2eEventDisplay.gdmlname                       : "Offline/gen/gdml/mu2e_extracted.gdml"
+physics.analyzers.Mu2eEventDisplay.autoplay                       : true
 physics.analyzers.Mu2eEventDisplay.SelectEvents                   : []
 physics.analyzers.Mu2eEventDisplay.addKalInter                    : true
 physics.analyzers.Mu2eEventDisplay.filler.addKKLine               : true
