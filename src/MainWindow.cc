@@ -1,4 +1,5 @@
 #include "Offline/ConfigTools/inc/SimpleConfig.hh"
+#include "Offline/ConfigTools/inc/ConfigFileLookupPolicy.hh"
 #include "canvas/Persistency/Provenance/EventID.h"
 #include "EventDisplay/inc/MainWindow.hh"
 #include "Offline/GeometryService/inc/GeomHandle.hh"
@@ -816,7 +817,19 @@ void MainWindow::showEvents(REX::REveManager *eveMng, REX::REveScene* &eventScen
   // ------------------------------------------------------------
   // Run / Event annotation
   // ------------------------------------------------------------
-  REX::REveText::SetSdfFontDir("EventDisplay/sdf-fonts", false);
+  // Find the pre-generated SDF fonts via MU2E_SEARCH_PATH so the display works
+  // from any cwd; generating a missing font needs OpenGL, which a headless or
+  // ssh-forwarded session doesn't have. Fall back to the old cwd-relative path.
+  static const std::string sdfFontDir = [] {
+    try {
+      ConfigFileLookupPolicy lookup;
+      std::string png = lookup("EventDisplay/sdf-fonts/LiberationSans-Regular.png");
+      return png.substr(0, png.rfind('/'));
+    } catch (...) {
+      return std::string("EventDisplay/sdf-fonts");
+    }
+  }();
+  REX::REveText::SetSdfFontDir(sdfFontDir, false);
   REX::REveText::AssertSdfFont("LiberationSans-Regular", "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf");
   // Create it only once.
   if (!eventOverlayScene) {
