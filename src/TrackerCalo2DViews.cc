@@ -434,6 +434,12 @@ void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::Kal
     if (seeds.empty()) {
         fXYCanvas->Modified();
         fXYCanvas->Update();
+        if (fXYCanvasHolder) {
+            TString json = TBufferJSON::ToJSON(fXYCanvas);
+            fXYCanvasHolder->SetTitle(TBase64::Encode(json).Data());
+            fXYCanvasHolder->SetMainColor(kWhite);
+            fXYCanvasHolder->StampObjProps();
+        }
         return;
     }
 
