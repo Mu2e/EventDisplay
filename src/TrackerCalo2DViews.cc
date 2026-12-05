@@ -404,6 +404,25 @@ void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::Kal
     fXYCanvas->SetName(Form("TrackerXY_%d_%d_%d", run, subRun, event));
     fXYCanvas->cd();
     fXYCanvas->Clear();
+
+    if (seeds.empty()) {
+        TLatex* noHits = new TLatex(0.5, 0.5, Form("No tracker hits  %d:%d:%d", run, subRun, event));
+        noHits->SetNDC(true);
+        noHits->SetTextAlign(22);
+        noHits->SetTextSize(0.05);
+        noHits->SetTextColor(kGray + 1);
+        noHits->Draw();
+        fXYCanvas->Modified();
+        fXYCanvas->Update();
+        if (fXYCanvasHolder) {
+            TString json = TBufferJSON::ToJSON(fXYCanvas);
+            fXYCanvasHolder->SetTitle(TBase64::Encode(json).Data());
+            fXYCanvasHolder->SetMainColor(kWhite);
+            fXYCanvasHolder->StampObjProps();
+        }
+        return;
+    }
+
     gPad->SetFixedAspectRatio();
 
     double rMax = rOuter * 1.1;
@@ -430,18 +449,6 @@ void TrackerCalo2DViews::drawTrackerXYViewImpl(const std::vector<const mu2e::Kal
     evLabel->SetTextSize(0.035);
     evLabel->SetTextColor(kBlack);
     evLabel->Draw();
-
-    if (seeds.empty()) {
-        fXYCanvas->Modified();
-        fXYCanvas->Update();
-        if (fXYCanvasHolder) {
-            TString json = TBufferJSON::ToJSON(fXYCanvas);
-            fXYCanvasHolder->SetTitle(TBase64::Encode(json).Data());
-            fXYCanvasHolder->SetMainColor(kWhite);
-            fXYCanvasHolder->StampObjProps();
-        }
-        return;
-    }
 
     // Collect unique hit straws across all seeds (last seed wins for duplicate straws)
     std::map<mu2e::StrawId, const mu2e::TrkStrawHitSeed*> hitMap;
