@@ -135,6 +135,7 @@ namespace mu2e
           fhicl::Atom<bool> extracted{Name("extracted"), Comment(""),false};
           fhicl::Atom<bool> showEM{Name("showEM"), Comment(""),false};
           fhicl::Atom<bool> seqMode{Name("seqMode"), Comment("turn off for go to any event functionality"),true};
+          fhicl::Atom<bool> autoplay{Name("autoplay"), Comment("auto-advance through events without waiting for user input"),false};
         };
 
         typedef art::EDAnalyzer::Table<Config> Parameters;
@@ -213,7 +214,7 @@ namespace mu2e
         int eventn;
         int runn;
         int subrunn;
-        int autoplay = 0;
+        int autoplay;
         std::vector<std::shared_ptr<DataProduct>> listoflists;
         GeomOptions geomOpts;
         ConfigFileLookupPolicy configFile;
@@ -247,7 +248,8 @@ namespace mu2e
     strawdisplay_(conf().strawdisplay()),
     extracted_(conf().extracted()),
     showEM_(conf().showEM()),
-    seqMode_(conf().seqMode())
+    seqMode_(conf().seqMode()),
+    autoplay(conf().autoplay() ? 1 : 0)
     {
       geomOpts.fill(showCrv_,showPS_, showTS_, showDS_, show2D_, caloVST_, showST_, extracted_, showSTM_, showCalo_, showTracker_, showCaloCrystals_, showEM_ );
     }
@@ -345,7 +347,6 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
 
       if (fText) {
           auto [user_run, user_subrun, user_event] = fText->getRunEvent();
-          autoplay = fText->getAutoplay();
 
           if (user_run != 0 && user_event != 0) {
               runn    = user_run;
@@ -393,6 +394,9 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
           if(filler_.addKalSeeds_) {
             // Always use the specified KalSeeds
               filler_.FillRecoCollections(event, data, KalSeeds);
+          }
+          if(filler_.addKKLine_) {
+              filler_.FillRecoCollections(event, data, KKLineSeeds);
           }
 
           if(filler_.addMCTraj_) {
@@ -507,7 +511,7 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
     auto world = eveMng_->GetWorld();
     assert(world);
 
-    DrawOptions drawOpts(filler_.addCosmicTrackSeeds_, filler_.addHelixSeeds_, filler_.addKalSeeds_, filler_.addCaloDigis_, filler_.addClusters_, filler_.addHits_, filler_.addBkgClusters_, filler_.addCrvRecoPulse_, filler_.addCrvClusters_, filler_.addCrvTrack_, filler_.addTimeClusters_, filler_.addTrkHits_, filler_.addMCTraj_, filler_.addSurfSteps_, filler_.addSimParts_, filler_.addTrackerHist_, filler_.addCaloHist_, filler_.shiftTracker_, filler_.useAlignedTracker_, addErrBar_, addCrystalHits_, addCrvBars_);
+    DrawOptions drawOpts(filler_.addCosmicTrackSeeds_, filler_.addHelixSeeds_, filler_.addKalSeeds_, filler_.addCaloDigis_, filler_.addClusters_, filler_.addHits_, filler_.addBkgClusters_, filler_.addCrvRecoPulse_, filler_.addCrvClusters_, filler_.addCrvTrack_, filler_.addTimeClusters_, filler_.addTrkHits_, filler_.addMCTraj_, filler_.addSurfSteps_, filler_.addSimParts_, filler_.addTrackerHist_, filler_.addCaloHist_, filler_.shiftTracker_, filler_.useAlignedTracker_, addErrBar_, addCrystalHits_, addCrvBars_, filler_.addKKLine_);
 
     frame_ = new MainWindow();
     frame_->makeGeometryScene(eveMng_, geomOpts, gdmlname_, drawOpts);
@@ -567,7 +571,7 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
 
       if(diagLevel_ == 1) std::cout<<"[Mu2eEventDisplay : process_single_event] -- calls to data interface "<<std::endl;
 
-      DrawOptions drawOpts(filler_.addCosmicTrackSeeds_, filler_.addHelixSeeds_, filler_.addKalSeeds_, filler_.addCaloDigis_, filler_.addClusters_, filler_.addHits_, filler_.addBkgClusters_, filler_.addCrvRecoPulse_, filler_.addCrvClusters_, filler_.addCrvTrack_, filler_.addTimeClusters_, filler_.addTrkHits_, filler_.addMCTraj_, filler_.addSurfSteps_, filler_.addSimParts_, filler_.addTrackerHist_, filler_.addCaloHist_, filler_.shiftTracker_, filler_.useAlignedTracker_, addErrBar_, addCrystalHits_, addCrvBars_);
+      DrawOptions drawOpts(filler_.addCosmicTrackSeeds_, filler_.addHelixSeeds_, filler_.addKalSeeds_, filler_.addCaloDigis_, filler_.addClusters_, filler_.addHits_, filler_.addBkgClusters_, filler_.addCrvRecoPulse_, filler_.addCrvClusters_, filler_.addCrvTrack_, filler_.addTimeClusters_, filler_.addTrkHits_, filler_.addMCTraj_, filler_.addSurfSteps_, filler_.addSimParts_, filler_.addTrackerHist_, filler_.addCaloHist_, filler_.shiftTracker_, filler_.useAlignedTracker_, addErrBar_, addCrystalHits_, addCrvBars_, filler_.addKKLine_);
 
       KinKalOptions KKOpts(addKalInter_, addTrkStrawHits_, addTrkCaloHits_);
 
