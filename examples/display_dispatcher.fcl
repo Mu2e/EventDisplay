@@ -110,26 +110,28 @@ physics: {
    end_paths:     [ REveEndPath ]
 }
 
+#include "EventDisplay/fcl/epilog_for_online_display.fcl"
+
 ### CRV: coincidence finder needs the sector config for the extracted geometry ###
-#include "Offline/CRVReco/fcl/epilog_extracted.fcl"
-physics.producers.CrvCoincidenceClusterFinder.ignoreSecondaryPulses : true
+### include "Offline/CRVReco/fcl/epilog_extracted.fcl"
+# physics.producers.CrvCoincidenceClusterFinder.ignoreSecondaryPulses : true
 
 ### EventDisplay config (CRV and Calo, tracker disabled) ###
-physics.analyzers.Mu2eEventDisplay.gdmlname                       : "Offline/gen/gdml/mu2e_extracted.gdml"
-physics.analyzers.Mu2eEventDisplay.extracted                      : true
-physics.analyzers.Mu2eEventDisplay.specifyTag                     : false
-physics.analyzers.Mu2eEventDisplay.SelectEvents                   : []
-physics.analyzers.Mu2eEventDisplay.addKalInter                    : false
-physics.analyzers.Mu2eEventDisplay.addTrkCaloHits                 : false
-physics.analyzers.Mu2eEventDisplay.addTrkStrawHits                : false
-physics.analyzers.Mu2eEventDisplay.filler.addCrvRecoPulse         : true
-physics.analyzers.Mu2eEventDisplay.filler.addCrvClusters          : true
-physics.analyzers.Mu2eEventDisplay.filler.addCrvTrack             : false
-physics.analyzers.Mu2eEventDisplay.filler.addCaloDigis            : true
-physics.analyzers.Mu2eEventDisplay.filler.addClusters             : true
-physics.analyzers.Mu2eEventDisplay.filler.addCaloHist             : false
-physics.analyzers.Mu2eEventDisplay.filler.addKalSeeds             : false
-physics.analyzers.Mu2eEventDisplay.filler.addHits                 : false
-physics.analyzers.Mu2eEventDisplay.filler.shiftTracker            : false
-physics.analyzers.Mu2eEventDisplay.filler.addTrackerHist          : false
-physics.analyzers.Mu2eEventDisplay.filler.useAlignedTracker       : false
+# physics.analyzers.Mu2eEventDisplay.gdmlname                       : "Offline/gen/gdml/mu2e_extracted.gdml"
+# physics.analyzers.Mu2eEventDisplay.extracted                      : true
+# physics.analyzers.Mu2eEventDisplay.specifyTag                     : false
+# physics.analyzers.Mu2eEventDisplay.SelectEvents                   : []
+# physics.analyzers.Mu2eEventDisplay.addKalInter                    : false
+# physics.analyzers.Mu2eEventDisplay.addTrkCaloHits                 : false
+# physics.analyzers.Mu2eEventDisplay.addTrkStrawHits                : false
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvRecoPulse         : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvClusters          : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvTrack             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addCaloDigis            : true
+# physics.analyzers.Mu2eEventDisplay.filler.addClusters             : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCaloHist             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addKalSeeds             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addHits                 : false
+# physics.analyzers.Mu2eEventDisplay.filler.shiftTracker            : false
+# physics.analyzers.Mu2eEventDisplay.filler.addTrackerHist          : false
+# physics.analyzers.Mu2eEventDisplay.filler.useAlignedTracker       : false
