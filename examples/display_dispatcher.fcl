@@ -1,0 +1,137 @@
+# Online event display fed by an artdaq Dispatcher (CRV + Calo, extracted geometry).
+#
+# Run with bin/EventDisplayOnline.sh (cleans up stale dispatcher jobs, prints the URL):
+#   EventDisplayOnline.sh
+# or directly:
+#   env -u DISPLAY mu2e -c EventDisplay/examples/display_dispatcher.fcl
+#
+# Notes:
+# - Each dispatcher client needs its own data port + unique_label (see
+#   displayTransfer below); leftover dispatcher-side jobs attach to a reused port.
+# - Prescaling only works via dispatcher_config.filter_paths + SelectEvents on
+#   the output; the dispatcher ignores other paths in dispatcher_config.physics.
+#   The dispatcher-side job only sees a fraction of the events (~1 in 5 at
+#   400 Hz), so prescaleFactor 1000 gives roughly one event every 5-10 s,
+#   matching the 10 s autoplay hold.
+
+#include "EventDisplay/fcl/prolog_for_online_display.fcl"
+
+BEGIN_PROLOG
+displayTransfer: {
+   transferPluginType: "TCPSocket"
+   unique_label: "eventDisplayOnline_to_dispatcher0"
+   source_rank: 202
+   destination_rank: 104
+   port: 8346
+   max_fragment_size_words: 1.048576e6
+   # Keep the queue between dispatcher and display short. The display only
+   # reads when it moves to the next event; with the default send buffer
+   # (max_fragment_size x buffer_count, ~170 MB) events pile up for hours and
+   # the display shows stale events after being idle. With small buffers the
+   # dispatcher-side sender gives up on an event after 10 s
+   # (TransferOutputReliable logs "Error sending Fragment") and moves on, so
+   # the display is at most a few events behind.
+   tcp_send_buffer_size: 16384
+   tcp_receive_buffer_size: 16384
+   host_map: [
+      { host: "mu2e-dl-01-data.fnal.gov" rank: 202 },
+      { host: "mu2e-dl-01-data.fnal.gov" rank: 104 }
+   ]
+}
+END_PROLOG
+
+process_name: "DispatcherDisplay"
+
+source: {
+   module_type: "TransferInput"
+   commanderPluginType: "xmlrpc"
+   dispatcherHost: "mu2e-dl-01-data.fnal.gov"
+   dispatcherPort: 10080
+   transfer_plugin: @local::displayTransfer
+
+   # Sent to the dispatcher, which forks an art job from it.
+   dispatcher_config: {
+      unique_label: "eventDisplayOnline"
+      process_name: "DispatcherDisplayArtJob"
+      source: { module_type: "ArtdaqInput" }
+      services: {
+         ArtdaqFragmentNamingServiceInterface: {
+            helper_plugin: "Mu2e"
+            service_provider: "ArtdaqFragmentNamingService"
+         }
+         ArtdaqSharedMemoryServiceInterface: {
+            service_provider: "ArtdaqSharedMemoryService"
+            resume_after_timeout: true
+            waiting_time: 30
+         }
+      }
+      filter_paths: [ { name: "prescalePath" path: [ "prescaler" ] } ]
+      physics: {
+         filters: {
+            prescaler: { module_type: "Prescaler" prescaleFactor: 1000 prescaleOffset: 0 }
+         }
+      }
+      outputs: {
+         displayOut: {
+            module_type: "TransferOutputReliable"
+            SelectEvents: [ "prescalePath" ]
+            transfer_plugin: @local::displayTransfer
+         }
+      }
+      path: [ "displayOut" ]
+   }
+}
+
+services: {
+   @table::Services.Reco
+   ArtdaqFragmentNamingServiceInterface: {
+      helper_plugin: "Mu2e"
+      service_provider: "ArtdaqFragmentNamingService"
+   }
+   ArtdaqSharedMemoryServiceInterface: {
+      service_provider: "ArtdaqGlobalsService"
+   }
+   DbService: {
+      dbName: "mu2e_conditions_prd"
+      purpose: "KPP_reco"
+      version: ""
+      nearestMatch: true
+   }
+   TFileService: { fileName: "/dev/null" }
+}
+services.GeometryService.inputFile: "Offline/Mu2eG4/geom/geom_common_extracted.txt"
+
+physics: {
+   producers: @local::rawdisplay.producers
+   filters:   @local::rawdisplay.filters
+   analyzers: @local::rawdisplay.analyzers
+   @table::rawdisplay.paths
+   trigger_paths: [ CRVRecoPath, CaloRecoPath ]
+   end_paths:     [ REveEndPath ]
+}
+
+#include "EventDisplay/fcl/epilog_for_online_display.fcl"
+
+### CRV: coincidence finder needs the sector config for the extracted geometry ###
+### include "Offline/CRVReco/fcl/epilog_extracted.fcl"
+# physics.producers.CrvCoincidenceClusterFinder.ignoreSecondaryPulses : true
+
+### EventDisplay config (CRV and Calo, tracker disabled) ###
+# physics.analyzers.Mu2eEventDisplay.gdmlname                       : "Offline/gen/gdml/mu2e_extracted.gdml"
+# physics.analyzers.Mu2eEventDisplay.extracted                      : true
+# physics.analyzers.Mu2eEventDisplay.specifyTag                     : false
+# physics.analyzers.Mu2eEventDisplay.SelectEvents                   : []
+# physics.analyzers.Mu2eEventDisplay.addKalInter                    : false
+# physics.analyzers.Mu2eEventDisplay.addTrkCaloHits                 : false
+# physics.analyzers.Mu2eEventDisplay.addTrkStrawHits                : false
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvRecoPulse         : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvClusters          : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCrvTrack             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addCaloDigis            : true
+# physics.analyzers.Mu2eEventDisplay.filler.addClusters             : true
+# physics.analyzers.Mu2eEventDisplay.filler.addCaloHist             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addKalSeeds             : false
+# physics.analyzers.Mu2eEventDisplay.filler.addHits                 : false
+# physics.analyzers.Mu2eEventDisplay.filler.shiftTracker            : false
+# physics.analyzers.Mu2eEventDisplay.filler.addTrackerHist          : false
+# physics.analyzers.Mu2eEventDisplay.filler.useAlignedTracker       : false

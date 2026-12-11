@@ -377,17 +377,6 @@ void DataInterface::AddComboHits(REX::REveManager *&eveMng,
         max_time += 1.0;
     }
 
-    // Define the Color Gradient (Palette)
-    const Int_t NRGBs = 5;
-    const Int_t NCont = 255;
-    Double_t stops[NRGBs] = { 0.00, 0.34, 0.61, 0.84, 1.00 };
-    Double_t red[NRGBs]   = { 0.00, 0.00, 0.87, 1.00, 0.51 };
-    Double_t green[NRGBs] = { 0.00, 0.81, 1.00, 0.20, 0.00 };
-    Double_t blue[NRGBs]  = { 0.51, 1.00, 0.12, 0.00, 0.00 };
-
-    TColor::CreateGradientColorTable(NRGBs, stops, red, green, blue, NCont);
-    gStyle->SetNumberContours(NCont);
-
     // Visualization Loop
     for(unsigned int j = 0; j < combohit_list.size(); j++){
         const ComboHitCollection* chcol = combohit_list[j];
@@ -403,11 +392,8 @@ void DataInterface::AddComboHits(REX::REveManager *&eveMng,
             // Loop over hits
             for(unsigned int i = 0; i < chcol->size(); i++){
                 mu2e::ComboHit const &hit = (*chcol)[i];
-                // Calculate Time-Based Color
-                Color_t hit_color;
-                double normalized_time = (hit.time() - min_time) / (max_time - min_time);
-                int colorIdx = static_cast<int>(normalized_time * (NCont - 1));
-                hit_color = gStyle->GetColorPalette(colorIdx);
+                // Set ComboHit color to blue
+                Color_t hit_color = kBlue;
                 // A. Display Hit Straws (Separate element, added directly to scene for broad context)
                 if(strawdisplay){
                     StrawId sid = hit._sid;
@@ -460,8 +446,8 @@ void DataInterface::AddComboHits(REX::REveManager *&eveMng,
                     auto error = new REX::REveLine(errorbar_label.c_str(), errorbar_label.c_str(), 2);
                     error->SetPoint(0, pointmmTocm(x1), pointmmTocm(y1), pointmmTocm(z1));
                     error->SetNextPoint(pointmmTocm(x2), pointmmTocm(y2), pointmmTocm(z2));
-                    error->SetLineColor(hit_color);
-                    error->SetLineWidth(drawconfig.getInt("TrackLineWidth"));
+                    error->SetLineColor(kBlack);
+                    error->SetLineWidth(1);
                     master_compound->AddElement(error);
                 }
                 // C. Draw ComboHit Position (REvePointSet)
