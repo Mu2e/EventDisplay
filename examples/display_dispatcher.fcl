@@ -106,7 +106,7 @@ physics: {
    filters:   @local::rawdisplay.filters
    analyzers: @local::rawdisplay.analyzers
    @table::rawdisplay.paths
-   trigger_paths: [ CRVRecoPath, CaloRecoPath ]
+   trigger_paths: [ TrkRecoPath, CRVRecoPath, CaloRecoPath ]
    end_paths:     [ REveEndPath ]
 }
 
