@@ -33,6 +33,7 @@
 #include <Rtypes.h>
 #include <TFile.h>
 #include <TTree.h>
+#include <TROOT.h>
 
 //EVE-7
 #include <ROOT/RWebWindow.hxx>
@@ -43,10 +44,13 @@
 
 #include <condition_variable>
 #include <ctime>
+#include <fstream>
 #include <iostream>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <thread>
+#include <unistd.h>
 
 //Offline:
 #pragma GCC diagnostic push
@@ -489,6 +493,44 @@ void Mu2eEventDisplay::FillAnyCollection(const art::Event& evt, std::vector<std:
     RWebWindowsManager::AssignMainThrd();
 
     eveMng_ = REX::REveManager::Create();
+
+    // Serve ROOT's eve7 page plus a watchdog that reloads the browser when a new display
+    // process is up (e.g. the online display restarted for a new run). ROOT's web client
+    // never reconnects after its websocket closes, and a new process would not accept the
+    // old page's connection anyway, so the page has to be reloaded. The watchdog polls the
+    // page every 3 s; it reloads once the server answers again after being unreachable, or
+    // answers with a different process id. If ROOT's page cannot be read, ROOT's default
+    // page is used (no auto-reload).
+    {
+      std::ifstream in(std::string(TROOT::GetDataDir().Data()) + "/ui5/eve7/index.html");
+      std::stringstream ss;
+      ss << in.rdbuf();
+      std::string page = ss.str();
+      if (!page.empty()) {
+        const std::string id = std::to_string(getpid()) + "-" + std::to_string(std::time(nullptr));
+        // custom raw-string delimiter: the script itself contains )" (in the regex)
+        const std::string watchdog = R"JS(<script>
+  (function () {
+    const myId = ")JS" + id + R"JS(";
+    let down = false;
+    setInterval(async () => {
+      try {
+        const r = await fetch(location.href, { cache: 'no-store' });
+        const m = (await r.text()).match(/const myId = "([^"]*)"/);
+        if (down || (m && m[1] !== myId)) location.reload();
+      } catch (e) { down = true; }
+    }, 3000);
+  })();
+</script>
+)JS";
+        const auto pos = page.rfind("</html>");
+        page.insert(pos == std::string::npos ? page.size() : pos, watchdog);
+        eveMng_->GetWebWindow()->SetDefaultPage(page);
+      } else {
+        std::cout << "[Mu2eEventDisplay : setup_eve()] could not read ROOT's eve7/index.html; "
+                  << "the browser will not reload by itself after a display restart" << std::endl;
+      }
+    }
 
     eveMng_->AllowMultipleRemoteConnections(false, false);
 
