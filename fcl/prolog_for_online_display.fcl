@@ -1,7 +1,6 @@
 # prolog_for_online_display
-# NOTE: this prolog is for SpillType 0 (extracted, no-beam) display only.
-# EWMProducer is configured with SpillType: 0 and RecoFromMCTruth: false.
 
+#include "mu2e-trig-config/core/producers/trigDAQProducers.fcl"
 #include "Offline/fcl/standardServices.fcl"
 #include "EventDisplay/fcl/prolog.fcl"
 #include "Offline/CRVResponse/fcl/prolog.fcl"
@@ -42,14 +41,16 @@ rawdisplay.producers :
     addressing         : "byMnid"
     onMissingRow       : "skip"
   }
-  EWMProducer       : { @table::CommonMC.DigiProducers.EWMProducer
-                        SpillType        : 0
-                        RecoFromMCTruth  : false }
+  EWMProducer : @local::TrigDAQProducers.EWMProducer
+  # EWMProducer       : { @table::CommonMC.DigiProducers.EWMProducer
+  #                       SpillType        : 0
+  #                       RecoFromMCTruth  : false }
   makeSH            : @local::TrkHitReco.producers.makeSH
   SimpleTimeCluster : @local::CosmicReco.producers.SimpleTimeCluster
   CosmicShowerFilter : @local::CosmicReco.producers.CosmicShowerFilter
   LineFinder        : @local::CosmicReco.producers.LineFinder
   KKLine            : @local::Mu2eKinKal.producers.KKLine
+  MergeKK : { module_type : MergeKalSeeds  KalSeedCollections : [ "KKLine" ] }
 }
 
 ### EventDisplay analyzers and filters ###
@@ -68,7 +69,7 @@ rawdisplay.paths : {
 
 CRVRecoPath  : [ CrvDigi, CrvRecoPulses, CrvCoincidenceClusterFinder ]
 CaloRecoPath : [ CaloDigis, CaloRecoDigiMaker, CaloHitMaker, CaloProtoClusterMaker, CaloClusterMaker ]
-TrkRecoPath  : [ makeSD, EWMProducer, makeSH, SimpleTimeCluster, CosmicShowerFilter, LineFinder, KKLine ]
+TrkRecoPath  : [ makeSD, EWMProducer, makeSH, SimpleTimeCluster, CosmicShowerFilter, LineFinder, KKLine, MergeKK ]
 REveEndPath  : [ @sequence::REveDis.seqBase]
 }
 
