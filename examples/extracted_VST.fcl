@@ -37,7 +37,7 @@ source.inputCommands: ["keep *",
 # useless file name
 services.TFileService.fileName: "/dev/null"
 
-physics.analyzers.Mu2eEventDisplay.gdmlname :"Offline/gen/gdml/mu2e_extracted.gdml"
+physics.analyzers.Mu2eEventDisplay.gdmlname :"Offline/gen/gdml/mu2e_extracted_v06.gdml"
 services.TFileService.fileName: "/dev/null"
 services.GeometryService.inputFile: "Offline/Mu2eG4/geom/geom_common_extracted_v06.txt"
 

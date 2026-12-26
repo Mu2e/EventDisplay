@@ -1,4 +1,15 @@
-*.root
+*~
 *.art
+*.root
+*.log
+*.so
+*.d
+*.pcm
+*__pycache__
+backing
 *.bz2
-
+# spack
+spack-*
+*pyc
+build-*
+EventDisplay

@@ -37,7 +37,7 @@ cet_make_library(
     LIBRARY_NAME eventdisplay
 )
 
-art_dictionary( NO_CHECK_CLASS_VERSION # For some reason this segfaults
+art_dictionary( USE_PROJECT_NAME NO_CHECK_CLASS_VERSION
     CLASSES_DEF_XML ${CMAKE_CURRENT_SOURCE_DIR}/classes_def.xml
     CLASSES_H ${CMAKE_CURRENT_SOURCE_DIR}/classes.h
      DICTIONARY_LIBRARIES
